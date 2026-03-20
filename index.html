@@ -1,0 +1,773 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cash Wallet Dashboard</title>
+  <style>
+    /* ===== Base Theme ===== */
+    :root {
+      --bg-1: #0a0b12;
+      --bg-2: #11152a;
+      --card-bg: rgba(20, 24, 45, 0.55);
+      --card-inner: linear-gradient(135deg, rgba(210, 215, 230, 0.22), rgba(90, 96, 116, 0.45));
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text: #e6e9ff;
+      --muted: #a7b0d3;
+      --accent-1: #00ffe5;
+      --accent-2: #ff2df7;
+      --accent-3: #7cff00;
+      --danger: #ff6b6b;
+      --success: #2ee6a6;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      --transition: 220ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", "Candara", "Tahoma", sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #1f1a3a 0%, transparent 45%),
+        radial-gradient(circle at 80% 20%, #102847 0%, transparent 50%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      padding: 36px 48px 54px;
+    }
+
+    h1 {
+      margin: 0 0 28px;
+      font-size: 28px;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      text-shadow:
+        0 0 6px rgba(255, 255, 255, 0.35),
+        0 0 14px rgba(0, 255, 229, 0.7),
+        0 0 24px rgba(255, 45, 247, 0.6),
+        0 0 36px rgba(124, 255, 0, 0.45);
+      animation: textGlow 4s linear infinite;
+    }
+
+    .rainbow-title span {
+      display: inline-block;
+      padding: 0 1px;
+    }
+
+    .rainbow-title span:nth-child(6n + 1) { color: #00ffe5; }
+    .rainbow-title span:nth-child(6n + 2) { color: #ff2df7; }
+    .rainbow-title span:nth-child(6n + 3) { color: #7cff00; }
+    .rainbow-title span:nth-child(6n + 4) { color: #5aa7ff; }
+    .rainbow-title span:nth-child(6n + 5) { color: #ffb347; }
+    .rainbow-title span:nth-child(6n + 6) { color: #ff5f6d; }
+
+    .rainbow-text span {
+      display: inline-block;
+      padding: 0 1px;
+    }
+
+    .rainbow-text span:nth-child(6n + 1) { color: #00ffe5; }
+    .rainbow-text span:nth-child(6n + 2) { color: #ff2df7; }
+    .rainbow-text span:nth-child(6n + 3) { color: #7cff00; }
+    .rainbow-text span:nth-child(6n + 4) { color: #5aa7ff; }
+    .rainbow-text span:nth-child(6n + 5) { color: #ffb347; }
+    .rainbow-text span:nth-child(6n + 6) { color: #ff5f6d; }
+
+    .dashboard {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 28px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      position: relative;
+      padding: 22px 22px 24px;
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      border: 1px solid rgba(210, 215, 230, 0.35);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      isolation: isolate;
+      animation: floatIn 700ms ease both;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(120deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      opacity: 0.9;
+      z-index: -2;
+      animation: none;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      background: var(--card-inner);
+      z-index: -1;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-shadow: 0 0 6px rgba(0, 255, 229, 0.45), 0 0 12px rgba(255, 45, 247, 0.35);
+      animation: textGlow 4s linear infinite;
+    }
+
+    .balance {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .note-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 110px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(6, 10, 24, 0.75);
+      color: var(--text);
+      outline: none;
+      transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
+    }
+
+    /* Remove number input spinners */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]:hover,
+    input[type="text"]:hover,
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 0 12px rgba(0, 255, 229, 0.45), 0 0 18px rgba(255, 45, 247, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .section-label {
+      margin: 16px 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .withdrawal-results {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      margin: 12px 0 14px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .result-row span {
+      color: var(--text);
+    }
+
+    .total-notes {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: #060a18;
+      background: linear-gradient(120deg, var(--accent-1), var(--accent-2));
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 12px rgba(0, 255, 229, 0.6), 0 0 18px rgba(255, 45, 247, 0.45);
+      filter: brightness(1.1);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .status.success {
+      color: var(--success);
+    }
+
+    /* ===== Transaction Table ===== */
+    .table-card {
+      position: relative;
+      padding: 18px 20px 22px;
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      border: 1px solid rgba(210, 215, 230, 0.3);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(120deg, var(--accent-2), var(--accent-1), var(--accent-3));
+      opacity: 0.8;
+      z-index: -2;
+      animation: none;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    .table-card::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      background: var(--card-inner);
+      z-index: -1;
+    }
+
+    .table-card h2 {
+      margin: 0 0 12px;
+      text-shadow: 0 0 6px rgba(0, 255, 229, 0.45), 0 0 12px rgba(255, 45, 247, 0.35);
+      animation: textGlow 4s linear infinite;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    tbody tr {
+      transition: background var(--transition);
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .empty-state {
+      color: var(--muted);
+      padding: 18px 0 6px;
+      font-size: 13px;
+    }
+
+    @keyframes glowShift {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    @keyframes textGlow {
+      0% {
+        text-shadow: 0 0 6px rgba(0, 255, 229, 0.35), 0 0 12px rgba(255, 45, 247, 0.25);
+      }
+      50% {
+        text-shadow: 0 0 10px rgba(124, 255, 0, 0.45), 0 0 18px rgba(0, 255, 229, 0.35);
+      }
+      100% {
+        text-shadow: 0 0 6px rgba(0, 255, 229, 0.35), 0 0 12px rgba(255, 45, 247, 0.25);
+      }
+    }
+
+    @keyframes floatIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+      input[type="number"],
+      input[type="text"] {
+        width: 100%;
+      }
+      .note-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="rainbow-title" aria-label="Cash Wallet Management">
+    <span>C</span><span>a</span><span>s</span><span>h</span>
+    <span>W</span><span>a</span><span>l</span><span>l</span><span>e</span><span>t</span>
+    <span>M</span><span>a</span><span>n</span><span>a</span><span>g</span><span>e</span><span>m</span><span>e</span><span>n</span><span>t</span>
+  </h1>
+
+  <div class="dashboard">
+    <div class="card-grid">
+      <!-- ===== Card 1: Wallet Balance ===== -->
+      <div class="card" id="walletCard">
+        <h2 class="rainbow-text" aria-label="Wallet Balance">Wallet Balance</h2>
+        <div class="balance" id="walletBalance">₹0</div>
+        <div class="section-label">Notes in Wallet</div>
+        <div class="notes-grid" id="walletNotes"></div>
+      </div>
+
+      <!-- ===== Card 2: Withdrawal ===== -->
+      <div class="card">
+        <h2 class="rainbow-text" aria-label="Withdrawal">Withdrawal</h2>
+        <label for="withdrawAmount">Withdrawal Amount</label>
+        <input type="number" id="withdrawAmount" min="0" placeholder="Enter amount" />
+        <div class="section-label">Notes to Give</div>
+        <div class="withdrawal-results" id="withdrawResults"></div>
+        <div class="total-notes" id="totalNotes">Total notes: 0</div>
+        <div class="actions">
+          <button class="btn" id="withdrawBtn">Submit</button>
+        </div>
+        <div class="status" id="withdrawStatus"></div>
+      </div>
+
+      <!-- ===== Card 3: Deposit ===== -->
+      <div class="card">
+        <h2 class="rainbow-text" aria-label="Deposit">Deposit</h2>
+        <div class="section-label">Add Notes</div>
+        <div class="notes-grid" id="depositNotes"></div>
+        <div class="section-label">Deposit Total</div>
+        <div class="balance" id="depositTotal">₹0</div>
+        <div class="actions">
+          <button class="btn" id="depositBtn">Submit</button>
+        </div>
+        <div class="status" id="depositStatus"></div>
+      </div>
+    </div>
+
+    <!-- ===== Transaction History ===== -->
+    <div class="table-card">
+      <h2 class="rainbow-text" aria-label="Transaction History">Transaction History</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Notes Details</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">No transactions yet.</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Data Model and Storage =====
+    const NOTE_VALUES = [500, 200, 100, 50, 20, 10];
+    const STORAGE_KEY = "wallet_data_v1";
+    const RESET_KEY = "wallet_reset_date";
+
+    const state = {
+      notes: {},
+      history: []
+    };
+
+    const walletNotesEl = document.getElementById("walletNotes");
+    const depositNotesEl = document.getElementById("depositNotes");
+    const walletBalanceEl = document.getElementById("walletBalance");
+    const depositTotalEl = document.getElementById("depositTotal");
+    const withdrawAmountEl = document.getElementById("withdrawAmount");
+    const withdrawResultsEl = document.getElementById("withdrawResults");
+    const totalNotesEl = document.getElementById("totalNotes");
+    const historyBodyEl = document.getElementById("historyBody");
+    const emptyStateEl = document.getElementById("emptyState");
+    const withdrawStatusEl = document.getElementById("withdrawStatus");
+    const depositStatusEl = document.getElementById("depositStatus");
+
+    // ===== Utility Helpers =====
+    const formatCurrency = (value) => `₹${value.toLocaleString("en-IN")}`;
+
+    const getTodayKey = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    };
+
+    const scheduleMidnightReset = () => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 0, 0);
+      const delay = next.getTime() - now.getTime();
+      setTimeout(() => {
+        resetHistoryOnly();
+        scheduleMidnightReset();
+      }, delay);
+    };
+
+    const saveState = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    };
+
+    const loadState = () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state.notes = parsed.notes || {};
+        state.history = parsed.history || [];
+      }
+      NOTE_VALUES.forEach((value) => {
+        if (typeof state.notes[value] !== "number") state.notes[value] = 0;
+      });
+    };
+
+    const resetHistoryOnly = () => {
+      state.history = [];
+      saveState();
+      localStorage.setItem(RESET_KEY, getTodayKey());
+      renderHistory();
+      setStatus(withdrawStatusEl, "Transaction history cleared at midnight.", "success");
+      setStatus(depositStatusEl, "Transaction history cleared at midnight.", "success");
+    };
+
+    const checkDailyReset = () => {
+      const last = localStorage.getItem(RESET_KEY);
+      const today = getTodayKey();
+      if (last !== today) {
+        resetHistoryOnly();
+      }
+    };
+
+    const setStatus = (el, message, type = "") => {
+      el.textContent = message;
+      el.className = `status ${type}`.trim();
+    };
+
+    const calculateWalletBalance = () => {
+      return NOTE_VALUES.reduce((total, value) => total + value * (state.notes[value] || 0), 0);
+    };
+
+    const buildNoteRow = (value, container, onChange) => {
+      const row = document.createElement("div");
+      row.className = "note-row";
+
+      const label = document.createElement("label");
+      label.textContent = `₹${value}`;
+
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.value = state.notes[value] || 0;
+
+      input.addEventListener("input", (event) => {
+        const qty = Math.max(0, Number(event.target.value || 0));
+        event.target.value = qty;
+        onChange(value, qty);
+      });
+
+      row.append(label, input);
+      container.appendChild(row);
+
+      return input;
+    };
+
+    // ===== Rendering =====
+    const renderWalletNotes = () => {
+      walletNotesEl.innerHTML = "";
+      NOTE_VALUES.slice().reverse().forEach((value) => {
+        buildNoteRow(value, walletNotesEl, (noteValue, qty) => {
+          state.notes[noteValue] = qty;
+          updateWalletBalance();
+          saveState();
+          updateWithdrawalPreview();
+        });
+      });
+    };
+
+    const renderDepositNotes = () => {
+      depositNotesEl.innerHTML = "";
+      NOTE_VALUES.slice().reverse().forEach((value) => {
+        const row = document.createElement("div");
+        row.className = "note-row";
+
+        const label = document.createElement("label");
+        label.textContent = `₹${value}`;
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.value = 0;
+        input.dataset.value = value;
+
+        input.addEventListener("input", updateDepositTotal);
+
+        row.append(label, input);
+        depositNotesEl.appendChild(row);
+      });
+    };
+
+    const updateWalletBalance = () => {
+      const total = calculateWalletBalance();
+      walletBalanceEl.innerHTML = formatCurrency(total);
+    };
+
+    const updateDepositTotal = () => {
+      const inputs = depositNotesEl.querySelectorAll("input");
+      let total = 0;
+      inputs.forEach((input) => {
+        const value = Number(input.dataset.value);
+        const qty = Math.max(0, Number(input.value || 0));
+        input.value = qty;
+        total += value * qty;
+      });
+      depositTotalEl.innerHTML = formatCurrency(total);
+    };
+
+    const renderHistory = () => {
+      historyBodyEl.innerHTML = "";
+      if (state.history.length === 0) {
+        emptyStateEl.style.display = "block";
+        return;
+      }
+      emptyStateEl.style.display = "none";
+      state.history.forEach((entry) => {
+        const row = document.createElement("tr");
+        [entry.date, entry.time, entry.type, entry.amount, entry.details].forEach((text) => {
+          const cell = document.createElement("td");
+          cell.innerHTML = text;
+          row.appendChild(cell);
+        });
+        historyBodyEl.appendChild(row);
+      });
+    };
+
+    const renderWithdrawalResults = (plan, totalNotes) => {
+      withdrawResultsEl.innerHTML = "";
+      NOTE_VALUES.forEach((value) => {
+        const qty = plan[value] || 0;
+        const row = document.createElement("div");
+        row.className = "result-row";
+        row.innerHTML = `<span>₹${value}</span><span>${qty}x</span>`;
+        withdrawResultsEl.appendChild(row);
+      });
+      totalNotesEl.textContent = `Total notes: ${totalNotes}`;
+    };
+
+    const updateWithdrawalPreview = () => {
+      const amount = Math.max(0, Number(withdrawAmountEl.value || 0));
+      const plan = {};
+      let remaining = amount;
+      let totalNotes = 0;
+
+      NOTE_VALUES.forEach((value) => {
+        const available = state.notes[value] || 0;
+        const needed = Math.min(Math.floor(remaining / value), available);
+        if (needed > 0) {
+          plan[value] = needed;
+          remaining -= needed * value;
+          totalNotes += needed;
+        }
+      });
+
+      renderWithdrawalResults(plan, totalNotes);
+
+      if (amount === 0) {
+        setStatus(withdrawStatusEl, "", "");
+        return { plan, remaining };
+      }
+
+      if (remaining !== 0) {
+        setStatus(withdrawStatusEl, "Cannot fulfill with available notes.", "error");
+      } else {
+        setStatus(withdrawStatusEl, "Ready to submit.", "success");
+      }
+
+      return { plan, remaining };
+    };
+
+    const renderAll = () => {
+      renderWalletNotes();
+      renderDepositNotes();
+      updateWalletBalance();
+      updateDepositTotal();
+      updateWithdrawalPreview();
+      renderHistory();
+    };
+
+    // ===== Actions =====
+    const addHistory = (type, amount, noteMap) => {
+      const now = new Date();
+      const entry = {
+        date: now.toLocaleDateString("en-GB"),
+        time: now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        type,
+        amount: formatCurrency(amount),
+        details: Object.keys(noteMap)
+          .filter((key) => noteMap[key] > 0)
+          .map((key) => `₹${key} x ${noteMap[key]}`)
+          .join(" | ") || "-"
+      };
+      state.history.unshift(entry);
+    };
+
+    document.getElementById("withdrawBtn").addEventListener("click", () => {
+      const amount = Math.max(0, Number(withdrawAmountEl.value || 0));
+      if (!amount) {
+        setStatus(withdrawStatusEl, "Enter a withdrawal amount.", "error");
+        return;
+      }
+
+      const { plan, remaining } = updateWithdrawalPreview();
+      if (remaining !== 0) {
+        setStatus(withdrawStatusEl, "Withdrawal not possible with current notes.", "error");
+        return;
+      }
+
+      NOTE_VALUES.forEach((value) => {
+        const qty = plan[value] || 0;
+        state.notes[value] = Math.max(0, (state.notes[value] || 0) - qty);
+      });
+
+      addHistory("Withdrawal", amount, plan);
+      saveState();
+      withdrawAmountEl.value = "";
+      renderAll();
+      setStatus(withdrawStatusEl, "Withdrawal recorded.", "success");
+    });
+
+    document.getElementById("depositBtn").addEventListener("click", () => {
+      const inputs = depositNotesEl.querySelectorAll("input");
+      const depositMap = {};
+      let total = 0;
+
+      inputs.forEach((input) => {
+        const value = Number(input.dataset.value);
+        const qty = Math.max(0, Number(input.value || 0));
+        if (qty > 0) {
+          depositMap[value] = qty;
+        }
+        state.notes[value] = (state.notes[value] || 0) + qty;
+        total += value * qty;
+        input.value = 0;
+      });
+
+      if (total === 0) {
+        setStatus(depositStatusEl, "Enter deposit notes first.", "error");
+        return;
+      }
+
+      addHistory("Deposit", total, depositMap);
+      saveState();
+      renderAll();
+      setStatus(depositStatusEl, "Deposit recorded.", "success");
+    });
+
+    withdrawAmountEl.addEventListener("input", updateWithdrawalPreview);
+
+    // ===== Initialize =====
+    const applyRainbowLetters = () => {
+      document.querySelectorAll(".rainbow-text").forEach((el) => {
+        const text = el.textContent || "";
+        el.textContent = "";
+        [...text].forEach((ch) => {
+          if (ch === " ") {
+            el.appendChild(document.createTextNode(" "));
+            return;
+          }
+          const span = document.createElement("span");
+          span.textContent = ch;
+          el.appendChild(span);
+        });
+      });
+    };
+
+    applyRainbowLetters();
+    loadState();
+    checkDailyReset();
+    renderAll();
+    scheduleMidnightReset();
+  </script>
+</body>
+</html>
